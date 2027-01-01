@@ -1,0 +1,4 @@
+interface:
+  display_name: "Coding Guidelines"
+  short_description: "稳妥优先的编码执行准则：先厘清需求、最小改动、可验证"
+  default_prompt: "Use $coding-guidelines to clarify requirements and implement the smallest verifiable change."

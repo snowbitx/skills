@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vitest Testing"
+  short_description: "编写、修复与审查 Vitest 单元测试和 Vue 组件测试"
+  default_prompt: "Use $vitest-testing to write and run unit tests for this module."
