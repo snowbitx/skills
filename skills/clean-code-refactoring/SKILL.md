@@ -1,14 +1,17 @@
 ---
 name: clean-code-refactoring
-description: 前端代码规范检查、前端 Code Review、Vue 3 / React / TypeScript 组件与 Hooks/Composables 重构、大组件拆分、状态管理优化、识别前端代码坏味道、按 SOLID 原则设计前端模块时使用。融合《重构（第 2 版）》24 种坏味道与重构手法在前端场景的落地。纯后端代码（SQL 表结构、微服务治理、Java/Go 服务端类继承设计）或只跑 eslint/prettier 格式化时不适用。
+description: 前端代码规范检查、前端 Code Review、Vue 3 / React / TypeScript 组件与 Hooks/Composables 重构、大组件拆分、状态管理优化、识别前端代码坏味道、按 SOLID 原则与《重构（第 2 版）》降低读者负担/减法重构时使用。纯后端代码（SQL 表结构、微服务治理、Java/Go 服务端类继承设计）或只跑 eslint/prettier 格式化时不适用。
 ---
 
-# 前端 Clean Code & Refactoring（《重构 2》× SOLID）
+# 前端 Clean Code & Refactoring（《重构 2》× SOLID × 读者负担工程）
 
 面向**前端工程（TypeScript/JavaScript、Vue 3、React、Pinia/Zustand 等状态管理）**的代码规范、审查与安全重构技能。
-底层融合《重构：改善既有代码的设计（第 2 版）》的坏味道与小步重构方法论、SOLID 设计原则，但**全部翻译成组件、Props/Slots、Hooks/Composables、响应式与异步状态的前端语言**。
+融合三套方法论并翻译成组件、Props/Slots、Hooks/Composables、响应式与异步状态的语言：
+1. **《重构（第 2 版）》**：24 种坏味道、61+5 个原子重构手法、小步安全重构纪律。
+2. **SOLID 设计原则**：以前端组合、窄 Props、配置映射和请求层隔离落地（不用类继承）。
+3. **Lauren Tan（poteto，土豆姐）pstack / thermos 工程准则**：最小读者负担（Minimize Reader Load）、懒惰协议与先减法后加法、行为锁证明、Code Judo 与严格可维护性审查（详细操作与来源注明见 [references/reader-load-playbook.md](references/reader-load-playbook.md)）。
 
-核心信念：**先保证页面表现与交互行为不变、测试可验证，再改善结构；SOLID 在前端是为了降低组件耦合和心智负担，而不是把组件拆碎或造一堆抽象层。**
+核心信念：**先锁住行为（行为锁，而非“能编译就行”），再做真正减少阅读心智负担的改变。重构的目标不是把乱代码搬进更多文件，而是让读者用更少的跳转和更少的隐藏状态理解同一件事——读者负担没降的重构就不该合并。**
 
 优先级：用户明确指令 > 项目 `AGENTS.md` 与既有目录/代码规范 > 本技能建议。格式与基础语法交给项目 ESLint/Prettier/Biome；本技能聚焦**工具查不出来的职责、边界与耦合问题**。
 
@@ -22,11 +25,14 @@ description: 前端代码规范检查、前端 Code Review、Vue 3 / React / Typ
 1. **代码审查 / 规范检查**（“review 下这个组件/composable”“看看哪里不优雅或违反 SOLID”“只给建议别改”）
    - 只读分析不改代码（除非用户要求修改）。
    - 按优先级输出：`文件:位置 → 坏味道/规范/SOLID 问题 → 前端具体危害（如重复渲染、状态不同步、竞态、改 A 坏 B）→ 推荐重构手法 → 建议方向`。
-   - 优先报真问题（状态不一致、`watch`/`useEffect` 死循环或竞态、内存泄漏、布尔 props 爆炸、超大耦合组件），不要盯着无伤大雅的字面量或凑行数。
+   - 优先报真问题（状态不一致、`watch`/`useEffect` 死循环或竞态、内存泄漏、布尔 props 爆炸、超大耦合组件、层层穿透的薄封装与过度防御判空），不要盯着无伤大雅的字面量或凑行数。**严格审查模式**（“严苛一点”“像 thermos 那样审”“找 code judo”）下：不做“把能跑的代码改得更整齐就行”的放水审查，主动寻找能**删掉整片分支、模式开关与多余状态**的结构重排，并执行 [references/reader-load-playbook.md](references/reader-load-playbook.md) 的审查门槛（千行文件红线、spaghetti 条件生长拦截、拒绝薄包装与冗余 `as any`）。
 2. **安全重构**（“拆分这个大组件”“重构这个 hook/composable”“消除重复”“理顺状态逻辑”）
    - 默认**严格保持外部可观察行为不变**：渲染出的 DOM 结构语义与文本、样式类名与布局结构、组件对外 Props / Emits（Vue）或 Props 回调（React）契约、触发的请求时机与参数、路由跳转、本地存储读写、定时器行为。
    - **DOM 结构变更的特殊谨慎**：抽取子组件会改变 DOM 父子嵌套层级，可能影响 scoped CSS 穿透、`:deep()`、Flex/Grid 直接子元素选择器或测试选择器。拆组件时必须检查样式与测试是否依赖原 DOM 层级。
-   - 公开组件 Props/Emits 签名变更用**兼容迁移**（保留旧 prop 兼容映射并标注废弃，或先确认所有父组件调用点一起改）；发现现有交互 bug 单独列出报告，**不夹带在重构里偷改**。
+   - **公开接口改动分场景，不盲目留兼容壳**：
+     - **仓库内部私有组件 / Composable / 工具函数**：若当前仓库能搜到全部调用方，优先**同一波把所有调用方迁完并直接删除旧接口**（不留 `旧函数 → 调新函数` 的双路径壳，那只会增加读者负担）；跨多个不可见包时才分批迁移。
+     - **对外发布的公共组件库 / 公开包 API**：才保留带 `@deprecated` 的旧 prop/函数映射做过渡（Expand-Contract），并说明外部破坏性影响。
+   - 发现现有交互 bug 或缺失功能时**单独列出报告**（或将结构重构与 bugfix 拆成先后独立步骤），**不夹带在重构里偷改**。若确需变更外部契约或做重新设计（redesign），明确告知用户这不再是纯重构并确认范围。
 3. **新前端模块设计 / 开发规范指导**（“按 SOLID 设计这个表单/弹窗模块”“帮我定一套前端组件规范”）
    - 直接按前端专项规范与前端版 SOLID 落地；只为已真实存在的扩展点留接口，不为“以后万一”预留抽象。
 
@@ -38,9 +44,13 @@ description: 前端代码规范检查、前端 Code Review、Vue 3 / React / Typ
 - **预备性重构（Make the change easy）**：加新字段/新 tab/新校验规则前如果原组件已经一坨乱麻，先小步把这块逻辑抽干净，再加新需求。
 - **小步前进、每步可验证**：
   - 先跑项目现有测试与类型检查（查 `package.json` scripts，Vue 项目通常是 `vue-tsc --noEmit` + `vitest run`，React 通常是 `tsc --noEmit` + `vitest run`）。
-  - 遗留组件缺测试且允许改测试：先用 Vitest + `@vue/test-utils` / Testing Library 写**特征测试**（覆盖 props 变化、用户点击/输入、emit 回调参数、接口返回渲染与 loading/error 分支）锁定现状行为。
+  - **类型检查与 lint 只是底线，不等于行为锁（Pin）**：`tsc` 绿灯证明不了“筛选结果没变少、emit 参数没换序、loading 状态没卡住”。真正的行为锁是**特征测试、快照、新旧实现等价对拍脚本（equivalence harness），或组件多状态截图基线 diff**。遗留组件缺测试且允许改测试：先用 Vitest + `@vue/test-utils` / Testing Library 写特征测试锁定现状行为；暂时无法写测试时，用临时 Node/TS 对拍脚本跑旧逻辑 vs 新逻辑验证输出一致（验证完清理临时脚本或保留在测试目录中）。
   - 每次只做 1–2 个原子手法（先提取纯函数 → 再提取 composable/hook → 再拆展示子组件），**每步跑 `typecheck` 和相关测试**。
   - 顺序原则：**先抽逻辑，后拆 UI**。先把不依赖 DOM 的计算/校验/数据格式化提炼成纯函数，再把带状态副作用的部分收进 composable/hook，最后把模板拆成职责单一的子组件——切忌一上来把 500 行模板剪成 6 个文件互相传 20 个 props。
+- **先减法后加法（Subtract Before You Add）+ 懒惰协议**：
+  - 动手加新抽象前，先问能不能**删掉代码解决问题**：清理死代码与未用 props/exports、合并重复的判空与校验、内联只调用一次且无独立语义的单行薄包装（`Inline Function`）、删掉冗余中间层。
+  - 警惕“信号穿线（Signal Threading）”：为了拿一个值，逼着穿过 4 层 props / 参数一路传下去，先停下来找更短的路径（如就近派生、查询源数据、`provide/inject` 或收敛在一个配置对象里）。
+- **读者负担回滚判据（北极星）**：重构成功的标准是**读者负担下降**——跳转层数更少、隐藏/可变状态更少、命名离行为更近。若改完 diff 只是把同量复杂度从一个文件搬到三个新文件（或者主组件只是多了解构 25 个返回字段的一行 composable 调用），**这步重构就是失败的，应当回滚或换更直接的切法**。
 - **坏味道是气味，不是死规定**：组件不是越小越好。拆出只被一个父组件用、props 接口却有 15 个字段的微型子组件（过度碎片化）反而更难维护。
 
 ### 书中“面向对象术语” → 前端术语对照（关键翻译表）
@@ -82,6 +92,8 @@ description: 前端代码规范检查、前端 Code Review、Vue 3 / React / Typ
   必读 [references/frontend-standards.md](references/frontend-standards.md)。
 - **审查/设计模块结构，判断是否违反前端版 SOLID，区分真解耦与过度抽象**：
   阅读 [references/solid-principles.md](references/solid-principles.md)。
+- **需要执行最小读者负担法则、30 秒测试、懒惰协议与先减法后加法、边界纪律（去掉层层重复判空）、Code Judo（删掉整片分支的重构）、千行文件红线与严格代码审查门槛、视觉对齐截图基线、把重复教训编码进 lint/类型系统**：
+  阅读 [references/reader-load-playbook.md](references/reader-load-playbook.md)。做**严格代码审查（如审查 PR / 分支 diff）**或准备做**中等及以上规模重构**时优先阅读。
 - **识别坏味道并对照《重构（第 2 版）》24 种坏味道（含前端场景对照表：每种坏味道在 `.vue`/`.tsx` 里长什么样）**：
   阅读 [references/code-smells.md](references/code-smells.md)。
 - **动手重构：需要完整 61+5 个手法目录，以及大 Vue 组件拆分、React useEffect 链清理、switch 状态配置化、布尔 Props 收敛等 4 个完整前端实战案例**：
@@ -91,17 +103,12 @@ description: 前端代码规范检查、前端 Code Review、Vue 3 / React / Typ
 
 ## 前端标准重构执行流程
 
-1. **摸清组件契约与外部依赖**：
-   - 读目标 `.vue`/`.tsx`/composable/hook 文件及子组件。
-   - 用 `rg` 找出所有父组件调用处（`<MyComp` / `import MyComp` / 函数调用），记录对外的 **Props、Emits/回调、Slots、暴露的方法（`defineExpose` / `ref`）** 以及依赖的全局 Store、路由、i18n、CSS 选择器。
-2. **建立验证基线**：
-   - 读 `package.json` scripts 找到真实的 `test`、`typecheck`（`vue-tsc` / `tsc`）、`lint` 命令并运行确认基线通过。
-   - 缺关键测试且允许补测试时，用项目已有的测试框架补交互特征测试（渲染文本、点击后 emit 的参数、接口 resolve/reject 后的 UI 状态）。
-3. **诊断并制定原子步骤计划**（按“先逻辑、后状态、再 UI”排序）：
-   - 示例计划：`Extract Function` 抽出价格计算与表单格式化纯函数 → `Split Phase` 把后端 DTO 转成视图模型 → 提取 `useOrderForm` composable（内聚校验与提交副作用）→ 拆 `OrderPriceSummary` 子组件 → 类型检查与测试。
-4. **小步改、步步跑**：
-   - 每执行 1–2 步就跑测试与类型检查；红了立即停下修当步或退回上一小步，绝不带错往下叠。
-   - 移动文件/改导出名后全局搜索引用同步更新；检查 CSS `scoped`、组件样式引入路径、自动导入（Vue `auto-import`）配置是否覆盖新文件位置。
-5. **交付核对与汇报**：
-   - 检查 diff 没有格式化风暴、没有改业务行为、没有残留 `console.log` / 注释死代码 / 多余 `any`。
-   - 汇报结构：识别到的前端坏味道/SOLID 点 → 应用了哪些《重构》手法（可用原名） → 运行了哪些验证命令与结果 → 刻意未改的历史怪癖或单独发现的 bug。
+完整说明见 [references/reader-load-playbook.md](references/reader-load-playbook.md)，概要七步如下：
+
+1. **钉死行为锁（Pin the contract）**：摸清 Props / Emits / Slots / 路由 / Store / CSS 等外部契约；跑现有测试，并用**特征测试、快照、输入输出对拍脚本或多状态截图基线**锁定当前行为。**只用 typecheck/lint 当验证不够。**
+2. **说清目标形态（Target Shape）**：用一句话说明如果今天从零写，这块代码的模块边界、Props/状态形状和调用链应该长什么样（拒绝边改边想、改到哪算哪）。先找有没有 **Code Judo**——能否换一种结构让整片 `if`、模式或状态直接消失？
+3. **先减法后加法（Subtract First）**：先删死代码/死分支、内联单调用薄包装层、合并重复校验、砍掉冗余 `any`/`unknown` 防御；把地基清干净再上结构改动。
+4. **小步结构移动（Small Steps）**：按“先纯函数 → 再 Composable/Hook → 再 UI 子组件”小步前进，**每步保持行为锁全绿**。内部 API 改签名时同波迁移所有调用方并删掉旧 API（仅跨不可见包或外部公共库保留过渡壳）；重命名后搜索字符串/模板引用检查漏网之鱼。
+5. **在真实产物上证明一致（Prove on Real Artifact）**：重构后在真实组件/页面环境验证：单测与类型检查之外，对关键逻辑跑新旧等价对比；涉及视觉/布局调整时用截图 diff 比对关键状态（绝不靠“我看着差不多”）。
+6. **读者负担验收（Reader Load Check）**：过一遍**30 秒测试**（“这个数据从哪来、谁能改它”能否 30 秒内答出）、检查层数与隐藏可变状态是否减少；文件行数是否符合项目规范及千行红线。**读者负担没下降或反而上升的部分，直接回滚（revert）。**
+7. **整理提交与汇报**：把改动整理为易读的有序切片（如：① 删死代码/减法清理 → ② 纯逻辑抽离与结构重排 → ③ 子组件/接口收尾），每个切片各自行为锁通过。汇报时给出：**目标形态变化 → 用了什么行为锁（Pin）→ 等价性/视觉验证结果 → 读者负担变化（删了多少行、少了几层、少了哪些状态）→ 刻意没改的怪癖**。

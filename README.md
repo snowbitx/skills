@@ -9,7 +9,7 @@
 | [`coding-guidelines`](skills/coding-guidelines/SKILL.md) | 稳妥优先的编码执行准则：先厘清需求、最小改动、简单优先、可验证验收 |
 | [`vue3-best-practices`](skills/vue3-best-practices/SKILL.md) | 编写、审查和重构 Vue 3 + TypeScript 代码，遵循 Composition API 与生态最佳实践 |
 | [`vitest-testing`](skills/vitest-testing/SKILL.md) | 使用 Vitest 编写、修复和审查单元测试与组件测试 |
-| [`clean-code-refactoring`](skills/clean-code-refactoring/SKILL.md) | **前端代码规范、审查与重构**（Vue 3 / React / TS）：融合 SOLID 原则与《重构（第 2 版）》坏味道与手法，覆盖组件拆分、Composables/Hooks、Props 设计、状态管理与请求边界 |
+| [`clean-code-refactoring`](skills/clean-code-refactoring/SKILL.md) | **前端代码规范、审查与重构**（Vue 3 / React / TS）：融合《重构（第 2 版）》、SOLID 与土豆姐（Lauren Tan）读者负担/减法重构原则，覆盖组件拆分、Composables/Hooks、Props 设计、状态管理、Code Judo 与严格审查 |
 
 ## 安装
 
