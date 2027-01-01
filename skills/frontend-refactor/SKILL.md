@@ -1,5 +1,5 @@
 ---
-name: clean-code-refactoring
+name: frontend-refactor
 description: 前端代码规范检查、前端 Code Review、Vue 3 / React / TypeScript 组件与 Hooks/Composables 重构、大组件拆分、状态管理优化、识别前端代码坏味道、按 SOLID 原则与《重构（第 2 版）》降低读者负担/减法重构时使用。纯后端代码（SQL 表结构、微服务治理、Java/Go 服务端类继承设计）或只跑 eslint/prettier 格式化时不适用。
 ---
 

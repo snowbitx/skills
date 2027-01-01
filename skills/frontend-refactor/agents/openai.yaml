@@ -1,4 +1,4 @@
 interface:
   display_name: "Frontend Clean Code & Refactoring"
   short_description: "前端代码规范审查、Vue/React 组件重构、SOLID 与坏味道治理"
-  default_prompt: "Use $clean-code-refactoring to review and refactor this Vue/React component or composable safely without changing behavior."
+  default_prompt: "Use $frontend-refactor to review and refactor this Vue/React component or composable safely without changing behavior."

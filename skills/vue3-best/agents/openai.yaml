@@ -1,4 +1,4 @@
 interface:
   display_name: "Vue 3 Best Practices"
   short_description: "编写与审查 Vue 3 + TypeScript 组件和 Composables"
-  default_prompt: "Use $vue3-best-practices to implement or review this Vue 3 component."
+  default_prompt: "Use $vue3-best to implement or review this Vue 3 component."

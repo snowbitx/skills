@@ -7,9 +7,9 @@
 | Skill | 用途 |
 | --- | --- |
 | [`coding-guidelines`](skills/coding-guidelines/SKILL.md) | 稳妥优先的编码执行准则：先厘清需求、最小改动、简单优先、可验证验收 |
-| [`vue3-best-practices`](skills/vue3-best-practices/SKILL.md) | 编写、审查和重构 Vue 3 + TypeScript 代码，遵循 Composition API 与生态最佳实践 |
+| [`vue3-best`](skills/vue3-best/SKILL.md) | 编写、审查和重构 Vue 3 + TypeScript 代码，遵循 Composition API 与生态最佳实践 |
 | [`vitest-testing`](skills/vitest-testing/SKILL.md) | 使用 Vitest 编写、修复和审查单元测试与组件测试 |
-| [`clean-code-refactoring`](skills/clean-code-refactoring/SKILL.md) | **前端代码规范、审查与重构**（Vue 3 / React / TS）：融合《重构（第 2 版）》、SOLID 与土豆姐（Lauren Tan）读者负担/减法重构原则，覆盖组件拆分、Composables/Hooks、Props 设计、状态管理、Code Judo 与严格审查 |
+| [`frontend-refactor`](skills/frontend-refactor/SKILL.md) | **前端代码规范、审查与重构**（Vue 3 / React / TS）：融合《重构（第 2 版）》、SOLID 与土豆姐（Lauren Tan）读者负担/减法重构原则，覆盖组件拆分、Composables/Hooks、Props 设计、状态管理、Code Judo 与严格审查 |
 
 ## 安装
 
@@ -23,13 +23,13 @@ npx skills add snowbitx/skills --list
 
 ```bash
 # 安装单个技能
-npx skills add snowbitx/skills --skill vue3-best-practices
+npx skills add snowbitx/skills --skill vue3-best
 
 # 只装给 Codex（可选 claude-code、cursor 等，或用 '*' 表示全部）
-npx skills add snowbitx/skills --skill vue3-best-practices --agent codex
+npx skills add snowbitx/skills --skill vue3-best --agent codex
 
 # 全局安装，所有项目可用
-npx skills add snowbitx/skills --skill vue3-best-practices --global
+npx skills add snowbitx/skills --skill vue3-best --global
 
 # 一次安装全部技能并全局生效
 npx skills add snowbitx/skills --skill '*' --global
@@ -41,20 +41,20 @@ npx skills add snowbitx/skills --skill '*' --global
 
 ```bash
 # 更新技能
-npx skills update vue3-best-practices
+npx skills update vue3-best
 
 # 卸载技能
-npx skills remove vue3-best-practices
+npx skills remove vue3-best
 ```
 
 ## 使用
 
 安装后在对话里直接描述任务，或者显式点名技能（Codex 中可用 `$技能名`）：
 
-- “用 `$vue3-best-practices` 帮我实现一个带搜索和分页的用户列表组件。”
+- “用 `$vue3-best` 帮我实现一个带搜索和分页的用户列表组件。”
 - “用 `$vitest-testing` 给 `src/utils/date.ts` 补齐单元测试。”
-- “用 `$clean-code-refactoring` 审查并拆分这个 800 行的 Vue/React 组件，要求页面行为不变、类型检查通过。”
-- “用 `$clean-code-refactoring` 看看这组自定义 Hooks / Composables 有没有滥用 watch/useEffect 和违反 SOLID 的地方。”
+- “用 `$frontend-refactor` 审查并拆分这个 800 行的 Vue/React 组件，要求页面行为不变、类型检查通过。”
+- “用 `$frontend-refactor` 看看这组自定义 Hooks / Composables 有没有滥用 watch/useEffect 和违反 SOLID 的地方。”
 
 ## 添加新技能
 

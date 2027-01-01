@@ -1,5 +1,5 @@
 ---
-name: vue3-best-practices
+name: vue3-best
 description: 编写、审查、修复或重构 Vue 3 + TypeScript 代码时使用，涵盖 Composition API、script setup、响应式状态、props/emits/slots 类型声明、composables 设计与性能优化。纯 JavaScript 项目或 React/Vue 2 项目不适用。
 ---
 
