@@ -1,0 +1,4 @@
+interface:
+  display_name: "Clean Code & Refactoring"
+  short_description: "代码规范审查、坏味道识别、SOLID 原则与小步安全重构"
+  default_prompt: "Use $clean-code-refactoring to review and refactor this code safely without changing behavior."

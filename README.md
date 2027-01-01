@@ -9,6 +9,7 @@
 | [`coding-guidelines`](skills/coding-guidelines/SKILL.md) | 稳妥优先的编码执行准则：先厘清需求、最小改动、简单优先、可验证验收 |
 | [`vue3-best-practices`](skills/vue3-best-practices/SKILL.md) | 编写、审查和重构 Vue 3 + TypeScript 代码，遵循 Composition API 与生态最佳实践 |
 | [`vitest-testing`](skills/vitest-testing/SKILL.md) | 使用 Vitest 编写、修复和审查单元测试与组件测试 |
+| [`clean-code-refactoring`](skills/clean-code-refactoring/SKILL.md) | 代码规范审查、SOLID 原则落地与《重构（第 2 版）》小步安全重构（含 24 种坏味道与重构手法目录） |
 
 ## 安装
 
@@ -52,6 +53,7 @@ npx skills remove vue3-best-practices
 
 - “用 `$vue3-best-practices` 帮我实现一个带搜索和分页的用户列表组件。”
 - “用 `$vitest-testing` 给 `src/utils/date.ts` 补齐单元测试。”
+- “用 `$clean-code-refactoring` 审查一下这个模块有没有违反 SOLID，并在保持测试通过的前提下做安全重构。”
 
 ## 添加新技能
 
