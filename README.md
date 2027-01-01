@@ -10,6 +10,7 @@
 | [`vue3-best`](skills/vue3-best/SKILL.md) | 编写、审查和重构 Vue 3 + TypeScript 代码，遵循 Composition API 与生态最佳实践 |
 | [`vitest-testing`](skills/vitest-testing/SKILL.md) | 使用 Vitest 编写、修复和审查单元测试与组件测试 |
 | [`frontend-refactor`](skills/frontend-refactor/SKILL.md) | **前端代码规范、审查与重构**（Vue 3 / React / TS）：融合《重构（第 2 版）》、SOLID 与土豆姐（Lauren Tan）读者负担/减法重构原则，覆盖组件拆分、Composables/Hooks、Props 设计、状态管理、Code Judo 与严格审查 |
+| [`git-commit`](skills/git-commit/SKILL.md) | 编写、改写与审查 Conventional Commits 提交信息，并把混合改动拆成小而有顺序、可独立验证的提交（先减法后塑形、测试先行、去 AI 腔） |
 
 ## 安装
 
@@ -55,6 +56,7 @@ npx skills remove vue3-best
 - “用 `$vitest-testing` 给 `src/utils/date.ts` 补齐单元测试。”
 - “用 `$frontend-refactor` 审查并拆分这个 800 行的 Vue/React 组件，要求页面行为不变、类型检查通过。”
 - “用 `$frontend-refactor` 看看这组自定义 Hooks / Composables 有没有滥用 watch/useEffect 和违反 SOLID 的地方。”
+- “用 `$git-commit` 把当前工作区的改动拆成几个独立的 commit 并提交，message 按仓库历史风格写。”
 
 ## 添加新技能
 

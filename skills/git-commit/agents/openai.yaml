@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Commit"
+  short_description: "有序拆分可验证提交并写好 Conventional Commits 信息"
+  default_prompt: "Use $git-commit to split my changes into small verifiable commits and write clear commit messages."
