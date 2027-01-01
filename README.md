@@ -1,4 +1,4 @@
-# Snowbit's Skills
+# snowbitx's Skills
 
 我的个人 Agent Skills 合集，适用于 Codex、Claude Code、Cursor 等支持 [Agent Skills](https://agentskills.io) 规范的编码助手。通过 Vercel [`skills`](https://github.com/vercel-labs/skills) CLI 一键安装。
 
