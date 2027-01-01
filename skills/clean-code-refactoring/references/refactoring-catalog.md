@@ -1,8 +1,9 @@
-# 重构手法目录与分步指南（《重构（第 2 版）》）
+# 重构手法目录与分步指南（《重构（第 2 版）》前端版）
 
 本文件分两部分：
 1. **完整目录速查**：第 6–12 章书中全部 **61 个**标准手法（编号、中文原版名、英文名、一句话作用），以及官网目录（refactoring.com/catalog）额外收录的 **5 个**扩展手法。
 2. **高价值手法分步操作与代码示例**：针对日常重构最常用到的手法，给出安全操作步骤与 TS/JS 示例，避免“知道名字但下手就改错”。
+3. **前端专项实战案例（第三部分）**：Vue 3 超大组件三步拆分、React `useEffect` 链清理、状态分支映射表化（OCP）、布尔 Props 爆炸与不可能状态收敛（ISP / TS 联合类型）。
 
 ---
 
@@ -323,3 +324,228 @@ export function processPayment(channel: Channel, amount: number): string {
 3. 把原本依赖继承得来的方法逐个改为显式委托方法，补齐测试确保调用行为一致。
 4. 确认子类不再依赖 `extends` 后，去掉 `extends`，改为普通类实现窄接口（组合）。
 5. 清理父类上已无子类使用的方法（`Push Down Method` 或删除死代码）。
+
+---
+
+## 第三部分：前端专项实战重构案例
+
+以下案例展示如何把《重构（第 2 版）》的小步手法、SOLID 原则与前端组件/Hooks/Composables 结合。**注意每个案例的重构顺序：先纯逻辑，再状态副作用，最后 UI 拆分。**
+
+### 案例 1：Vue 3 超大 SFC 组件三步安全拆分（治“过大的类 3.20 + 过长函数 3.3 + SRP 违反”）
+
+#### 原始问题代码（典型痛点）
+
+```vue
+<!-- OrderPanel.vue -->
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import axios from 'axios'
+
+const props = defineProps<{ userId: string }>()
+const emit = defineEmits<{ paid: [orderId: string] }>()
+
+const list = ref<any[]>([])
+const loading = ref(false)
+const keyword = ref('')
+const page = ref(1)
+const total = ref(0)
+const dialogVisible = ref(false)
+const form = ref({ remark: '', coupon: '' })
+const formErrors = ref<string[]>([])
+
+const activeAmount = computed(() => {
+  let sum = 0
+  for (let i = 0; i < list.value.length; i++) {
+    if (list.value[i].status !== 9) sum += list.value[i].amount
+  }
+  return sum.toFixed(2)
+})
+
+async function load() {
+  loading.value = true
+  try {
+    const res = await axios.get('/api/v2/orders', {
+      params: { uid: props.userId, kw: keyword.value, page: page.value, size: 20 },
+    })
+    list.value = res.data.data.records
+    total.value = res.data.data.total_count
+  } finally {
+    loading.value = false
+  }
+}
+
+async function submitPay() {
+  formErrors.value = []
+  if (!form.value.remark) formErrors.value.push('备注必填')
+  if (formErrors.value.length) return
+  await axios.post('/api/v2/pay', { ...form.value })
+  dialogVisible.value = false
+  emit('paid', '123')
+  load()
+}
+
+let timer: number
+onMounted(() => {
+  load()
+  timer = window.setInterval(load, 30000) // 30s 轮询
+})
+onUnmounted(() => clearInterval(timer))
+</script>
+```
+
+#### 拆分明细与步骤（不要一口气重写）
+
+**第 1 步：先抽纯逻辑（零风险，`Extract Function` + `Replace Loop with Pipeline` + `Split Phase`）**
+放到同目录 `orderPanel.utils.ts` 或 `<script setup>` 上方的纯函数：
+- 抽出 `calcActiveAmount(list): string`：用 `filter` + `reduce` 表达过滤已取消订单（`status !== 9`）再求和的逻辑，保留 `.toFixed(2)`。
+- 抽出 `buildOrderQuery(userId, keyword, page)` 与 `parseOrderPage(resData)`：把请求参数名 `uid/kw` 和返回结构 `res.data.data.records` / `total_count` 的映射从组件中隔离出去（Split Phase：参数构造阶段、请求执行阶段、响应解析阶段分开）。
+- 验证：跑相关单测和 `vue-tsc`，确认纯函数对原有输入返回一致结果。
+
+**第 2 步：抽离带状态与生命周期的逻辑为 Composable（前端版 `Extract Class`）**
+- 新建 `useOrderList(userId: MaybeRefOrGetter<string>)`：
+  - 内部封装 `list`、`loading`、`keyword`、`page`、`total` 和 `load()`。
+  - 轮询定时器放进 composable，清理逻辑用 **`onScopeDispose`**（比 `onUnmounted` 更稳，composable 在组件外测试 `effectScope` 调用时也能正确销毁）。
+  - 返回对象只暴露模板和主组件需要的 `{ list, loading, total, keyword, page, load }`（不把定时器 id 或内部取消变量暴露出去）。
+- 新建 `usePayDialog()`：
+  - 内部管理 `dialogVisible`、`form`、`formErrors`、`submitting` 和纯校验函数 `validatePayForm(form): string[]`。
+  - `submitPay` 通过参数接收提交函数（默认调用 `api` 模块的 `payOrder`，测试时可注入替身）并在成功后返回是否成功，由主组件决定触发 `emit('paid', ...)` 和刷新列表（保持原有 `emit` 时序与参数行为——如果原代码写死 `'123'` 看着像 bug，先保留并在交付报告里单独指出，不偷偷改业务字段！）。
+- 验证：跑 `vue-tsc` 和测试。
+
+**第 3 步：拆 UI 子组件（提取子组件 + ISP 窄 Props + LSP 受控协议）**
+- 把弹窗模板抽成 `OrderPayDialog.vue`：
+  - 用 `v-model`（`defineModel<boolean>()`）管理弹窗开关（LSP：遵循 Vue 组件标准受控协议）；表单草稿与必填错误提示在弹窗内部自闭环；点击确认向父组件 emit `submit: [formPayload]`，父组件触发提交并根据接口结果关闭弹窗（避免子组件内部擅自提前关弹窗导致失败后用户草稿丢失——注意若原代码是“接口成功后才关”，这一步正好保持了原有行为）。
+- 检查 CSS 与 DOM：确认 `el-dialog` 等组件自带 Teleport 不受父层级影响；如果拆的是 Flex/Grid 布局里的直接子卡片，检查父容器是否依赖直接子选择器或 `:deep()`。
+- 最终跑一遍测试、`vue-tsc` 与页面交互走查。
+
+### 案例 2：React `useEffect` 链式同步清理（治“派生变量错存为 state + 可变数据 3.6”）
+
+直接对应 Fowler 的 **`Replace Derived Variable with Query`（以查询取代派生变量）** 和 **把副作用放回事件处理器**。
+
+```tsx
+// ❌ Before：3 层 useEffect 瀑布流 + 双源状态同步（改一次数量触发 4 次渲染并闪烁）
+function CartSummary({ items, taxRate }: Props) {
+  const [activeItems, setActiveItems] = useState<Item[]>([])
+  const [subtotal, setSubtotal] = useState(0)
+  const [tax, setTax] = useState(0)
+  const [total, setTotal] = useState(0)
+  const [submitToken, setSubmitToken] = useState(0)
+
+  useEffect(() => { setActiveItems(items.filter(i => !i.disabled)) }, [items])
+  useEffect(() => { setSubtotal(activeItems.reduce((s, i) => s + i.price * i.qty, 0)) }, [activeItems])
+  useEffect(() => {
+    const nextTax = subtotal * taxRate
+    setTax(nextTax)
+    setTotal(subtotal + nextTax)
+  }, [subtotal, taxRate])
+  useEffect(() => {
+    if (submitToken > 0) submitOrder(activeItems)
+  }, [submitToken])
+
+  return (
+    <div>
+      <p>合计：{total.toFixed(2)}</p>
+      <button onClick={() => setSubmitToken(t => t + 1)}>去结算</button>
+    </div>
+  )
+}
+```
+
+**重构步骤**：
+1. **用 `Replace Derived Variable with Query` 替换派生 state**：删掉 `activeItems`、`subtotal`、`tax`、`total` 四个 `useState` 和前三个 `useEffect`，改为渲染期间纯计算。保留与原来完全相同的算式顺序（`subtotal * taxRate` 再相加），不悄悄换成 `subtotal * (1 + taxRate)` 以免引入浮点舍入差异。
+2. **消除假触发 state**：删掉 `submitToken` 与第四个 `useEffect`，把 `submitOrder(activeItems)` 直接放进 `handleCheckout` 点击事件处理函数中。
+3. 验证：跑 React Testing Library 交互测试（断言初始渲染文本即为计算结果、无需额外渲染帧；点击一次按钮触发一次提交）。
+
+```tsx
+// ✅ After
+function CartSummary({ items, taxRate }: Props) {
+  const activeItems = items.filter(i => !i.disabled)
+  const subtotal = activeItems.reduce((s, i) => s + i.price * i.qty, 0)
+  const tax = subtotal * taxRate
+  const total = subtotal + tax
+
+  function handleCheckout() {
+    submitOrder(activeItems)
+  }
+
+  return (
+    <div>
+      <p>合计：{total.toFixed(2)}</p>
+      <button onClick={handleCheckout}>去结算</button>
+    </div>
+  )
+}
+```
+
+### 案例 3：前端状态分支收敛为类型安全配置表（治“重复的 switch 3.12 + OCP 违反”）
+
+```ts
+// ❌ Before：同一套 status 分支散落在列表、详情、导出 3 个文件里
+function getTagType(status: number) {
+  if (status === 1) return 'warning'
+  if (status === 2) return 'success'
+  if (status === 3) return 'danger'
+  return 'info'
+}
+```
+
+**重构步骤（`Extract Function` → 收敛单一配置源）**：
+1. 定义状态域联合类型：`export type OrderStatus = 1 | 2 | 3`。
+2. 收敛元数据配置表，并用带兜底的纯函数统一对外查询：
+   ```ts
+   export type OrderStatus = 1 | 2 | 3
+
+   interface StatusMeta {
+     label: string
+     tagType: 'warning' | 'success' | 'danger' | 'info'
+     canCancel: boolean
+   }
+
+   export const ORDER_STATUS_META: Record<OrderStatus, StatusMeta> = {
+     1: { label: '待支付', tagType: 'warning', canCancel: true },
+     2: { label: '已支付', tagType: 'success', canCancel: false },
+     3: { label: '已关闭', tagType: 'danger', canCancel: false },
+   }
+
+   // 显式保留原代码对未知状态（如后端新加了 99）的兜底行为！
+   export function getStatusMeta(status: number): StatusMeta {
+     return ORDER_STATUS_META[status as OrderStatus] ?? {
+       label: '未知',
+       tagType: 'info',
+       canCancel: false,
+     }
+   }
+   ```
+3. **为什么包一层 `getStatusMeta` 而不让模板直接读 `ORDER_STATUS_META[status]`？**
+   原代码遇到未知 `status` 会走 `default` 返回 `'未知'`/`'info'`；若直接索引 `ORDER_STATUS_META[99]` 会得到 `undefined`，模板取 `.label` 直接运行时崩溃！用查询函数收口后：配置集中在一张表（符合 OCP），未知状态的兜底行为也 100% 保留（符合重构底线）。新增状态 `4` 时 TS 强制开发者补全表项，所有展示组件无需改动。
+
+### 案例 4：弹窗组件布尔 Props 收敛 + TS 可辨识联合（治 ISP + OCP + 不可能状态）
+
+```vue
+<!-- ❌ Before：5 个布尔 prop 组合出大量无效状态，组件内部嵌套判断一团乱麻 -->
+<TaskModal
+  v-model="visible"
+  :is-create="true"
+  :is-copy="false"
+  :task-id="undefined"
+  :show-template-select="true"
+  :hide-save-draft="false"
+/>
+```
+
+**重构方向**：
+1. **收敛互斥模式为单一判别字段（OCP + ISP）**，用 TS 可辨识联合表达合法入参组合：
+   ```ts
+   export type TaskModeProps =
+     | { mode: 'create'; defaultTemplateId?: string }
+     | { mode: 'copy'; sourceTaskId: string }
+     | { mode: 'edit'; taskId: string }
+
+   // 若 Vue 编译器对联合交叉类型解析有限，可拆成 defineProps 普通对象或模式聚合对象 prop
+   export type TaskModalProps = TaskModeProps & { modelValue: boolean }
+   ```
+   当内部判断 `props.mode === 'edit'` 时，TS 自动推导 `props.taskId` 为必有 `string`，无需 `!` 非空断言；调用方传 `mode="edit"` 漏传 `taskId` 会在编译期直接报错。
+   若受限于 Vue SFC 编译器对复杂交叉类型的解析限制，可退一步用普通 props（`mode: 'create' | 'edit' | 'copy'`）搭配可辨识联合聚合对象 prop（`taskRef: { mode: 'edit'; id: string } | { mode: 'create' }`），同样能获得类型收窄收益。
+2. **公开组件迁移（`Change Function Declaration` 安全改签名）**：
+   - 用 `rg` 找出所有 `<TaskModal` 调用页面。
+   - 本仓库内只有少量调用：直接同步改掉所有调用方，跑 `vue-tsc` 让类型检查帮你兜底找出遗漏点。
+   - 跨包公共组件库不能 Breaking Change：内部临时兼容旧布尔 props 并映射到 `mode`，标 `@deprecated` 给调用方平滑迁移窗口（前端版 Expand-Contract）。

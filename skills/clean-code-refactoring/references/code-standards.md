@@ -1,6 +1,8 @@
-# 代码规范（Code Standards）
+# 通用 JS/TS 代码表达规范（Clean Code Standards）
 
-本规范融合通用 Clean Code 实践与《重构（第 2 版）》核心思想。核心目标：**代码首先写给下一个读它的人看，其次才是给编译器执行。**
+本文件是融合 Clean Code 与《重构（第 2 版）》的**通用 JS/TS 代码表达规范**（命名、函数、条件、注释、错误处理、不可变）。核心目标：**代码首先写给下一个读它的人看，其次才是给编译器执行。**
+
+> 涉及 Vue 组件、React 组件、Hooks/Composables、Props/Emits、watch/useEffect、Pinia/Zustand 状态管理、API 请求与前端类型设计时，请优先阅读同目录的 [frontend-standards.md](frontend-standards.md)。
 
 项目已有 ESLint / Prettier / Biome 等工具规则负责格式与语法约束，优先级高于本文件。本文件聚焦**工具无法自动判断的表达、结构与设计问题**。
 

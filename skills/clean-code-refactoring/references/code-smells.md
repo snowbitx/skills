@@ -6,6 +6,35 @@
 - 坏味道是“值得调查的信号”，不是“一律重写的判决书”。结合**频率与痛感**判断优先级：经常改、改起来总踩坑的模块优先重构；半年不碰且能正常工作的稳定代码，不必为了洁癖去动它。
 - 手法名称使用第 2 版标准英文名（括号内给中文名），具体步骤查阅 [refactoring-catalog.md](refactoring-catalog.md)。
 
+## 前端视角速查：24 种坏味道在 `.vue` / `.tsx` 里长什么样
+
+| 编号与坏味道 | 前端典型现场（Vue / React 对照） | 前端首选解法（对应书中手法） |
+| --- | --- | --- |
+| 3.1 神秘命名 | `const [data, setData] = useState()` / `const flag = ref(true)` / `handleClick1`、`handleClick2` | `Rename Variable`、`Change Function Declaration`：改成 `isExportModalOpen`、`handleBatchApprove`；`temp`/`res` 改成 `orderList`/`fetchResult` |
+| 3.2 重复代码 | 两个页面复制粘贴同一套表格筛选+分页+下载代码；表单里 6 个字段写着几乎一样的 `v-if` 错误提示与校验 | `Extract Function`（校验/格式化纯函数）、提取共享 Composable / Hook（逻辑复用）、提取子组件（UI 复用） |
+| 3.3 过长函数 | `setup()` 或组件函数写了 300 行；`handleSubmit` 里手写拼装参数、跑 5 个接口、循环去重、又 set 十几个 state | `Extract Function` → 提取 `useXxx`（前端版 `Extract Class`）；`Split Phase`（先组装参数 DTO，再调 API，最后处理返回） |
+| 3.4 过长参数列表 | 工具函数 `format(params, user, order, options, extraConfig)`；`handleSave(a, b, c, d, e)`；React 回调透传 `(id, idx, ev, type)` 一长串 | `Introduce Parameter Object`（对象参数 `{ order, user, options }`）、`Preserve Whole Object` |
+| 3.5 全局数据 | 往 `window.xxx` 挂状态；任意组件直接 import 一个可变的 `export const globalState = reactive({...})` 然后随便改；单例模块级 `let currentModal = ...` | `Encapsulate Variable`（收进 Pinia/Zustand store 的 state + actions 或受控模块导出 getter/setter），明确状态归属 |
+| 3.6 可变数据 | 直接改 props（`props.user.name = 'x'`）；`watch` 里修改源数据导致死循环；存了一个 `filteredList` ref 又手动同步 `list`；组件卸载后定时器还在改 ref | `Replace Derived Variable with Query`（改 `computed` / `useMemo`）、不可变更新 `{ ...state, x: 1 }`、`Split Variable` |
+| 3.7 发散式变化 | 同一个组件既管“业务表单校验规则”又管“表格列渲染”又管“导出 Excel 文件流处理”——产品改字段、设计改版式、后端改导出格式都来改这同一个文件 | `Extract Class` 映射为拆 `*.utils.ts` + `useExport.ts` composable + 拆展示子组件，按变化轴拆文件 |
+| 3.8 霰弹式修改 | 新增一个订单状态：要分别改列表 tag 颜色函数、详情状态文案函数、筛选下拉数组、搜索栏 option 常量 4 个文件 | `Move Function` + `Parameterize Function` + 静态配置表 `STATUS_META: Record<Status, Meta>`（一处定义，处处引用） |
+| 3.9 依恋情结 | 组件 A 的工具函数疯狂读取并解构 `props.userStore.profile` 的嵌套字段；一个表单校验函数写死依赖另一个弹窗组件内部的字段结构 | `Move Function`（把纯校验/格式化函数移到拥有该数据模型的模块）；`Extract Function` 先把跨对象计算独立出来 |
+| 3.10 数据泥团 | `props` 里 `startTime`、`endTime` 成对出现；`province`、`city`、`district` 在 5 个组件和函数签名里总是绑在一起传 | `Introduce Parameter Object`（`dateRange: { start, end }`、`region: { province, city, district }`）、提取成带类型的嵌套 Prop 对象 |
+| 3.11 基本类型偏执 | 金额用裸 `number` 到处算浮点（`0.1 + 0.2` 显示在页面上）；`type="1"` 魔法字符串遍布模板；把 `'2027-01-01,2027-01-31'` 这种拼接字符串当日期范围传 | 收紧 TS 联合类型与品牌类型；提取值对象/领域转换函数（`Money` 格式化、`parseDateRange`）；`Replace Magic Literal` |
+| 3.12 重复的 switch | `switch (order.status)` 在列表页、详情页、导出工具、筛选组件里出现了 4 次（有的是 switch 有的是 `status === 1 ? ... : ...`） | `Extract Function` 先统一映射函数 → `Replace Conditional with Polymorphism` 映射为 `Record<OrderStatus, StatusMeta>` 配置表 |
+| 3.13 循环语句 | 一个 `for (let i = 0; i < list.length; i++)` 里既过滤又累加价格又拼接 label，循环变量到处 push 临时数组 | `Split Loop`（职责拆开）、`Replace Loop with Pipeline`（`filter().map().reduce()` 管道）——在 Vue `computed` 或 React 渲染期计算里尤其清爽 |
+| 3.14 冗赘的元素 | 包了一个组件 `<Wrapper><Inner v-bind="$attrs" /></Wrapper>` 模板只有一行毫无转发以外的东西；封了一个 `formatPrice` 函数内部只有 `return formatMoney(price)` 一行 | `Inline Function`、`Inline Class`（内联/移除纯透传的空壳组件和薄包装函数，直接调用真实组件/函数） |
+| 3.15 夸夸其谈通用性 | 自定义 Hook 接收了 8 个 `options` 参数但全项目 10 个调用处没人传过第 3 个以后；通用组件预留了从没被用过的 4 个插槽和 3 个 props | `Collapse Hierarchy`、删减多余参数（`Change Function Declaration`）和没用到的可选 props/插槽（YAGNI） |
+| 3.16 临时字段 | 组件顶层声明了 `const tempPayload = ref()`、`const cacheTree = ref()`，只有提交那一刻用一下，模板根本不读，别人看代码总担心它什么时候清空 | 把这些临时变量收回处理函数内部局部 `const`（`const` 块级作用域），或封装进 `useSubmit` composable 的闭包上下文（`Replace Function with Command` 前端映射） |
+| 3.17 过长的消息链 | 模板里写 `props.data?.result?.payload?.userInfo?.address?.city`；`store.user.org.dept.leader.name` 嵌套点 6 层，一遇到某层 undefined 就崩或满屏 `?.` | `Hide Delegate`（在 store getter 或 API 转换层提供拍平字段 `store.deptLeaderName`）、`Extract Function` 提取语义化查询 `computed` |
+| 3.18 中间人 | 父组件自己不渲染某块内容，纯粹接收子组件的 5 个 emit 再原样 `emit('xxx', ...)` 转发给祖父组件（emit 接力赛）；一个 Hook 返回 10 个函数全是对另一个 Hook 的直接转发 | `Remove Middle Man`：让真正关心该事件的组件直接监听源头（用 `v-model`、provide/inject 或状态提升去掉中间纯转发层），精简 Hook 返回值 |
+| 3.19 内幕交易 | 子组件直接修改父组件传来的 `props.formData` 里的嵌套属性（绕过 emit，父组件以为没改）；组件 A 直接读组件 B DOM 节点内部 class 或改兄弟组件私有 ref；直接改 Pinia store 里未封装的嵌套对象绕过 action | `Encapsulate Collection` / 受控协议（`defineModel` 或 emit 新对象）、`Move Function`（把操作封装进拥有该状态的组件/store action 中） |
+| 3.20 过大的类（超大组件） | 单个 `.vue` / `.tsx` 800 行，模板包含筛选区+表格区+统计图+新建弹窗+批量导入抽屉 5 大块，script 里 25 个互不相关的 ref | 先 `Split Phase` / 拆纯函数，再 `Extract Class`（抽 composable），最后 `Extract` 子组件（`<SearchFilter>`、`<BatchImportDrawer>`） |
+| 3.21 异曲同工的类 | 项目里两个弹窗组件 `<UserDialog>` 和 `<RoleDialog>` 都是“传一条数据进去编辑保存”，但一个用 `v-model:visible` + `rowData` + emit `ok`，另一个用 `open` + `record` + emit `confirm`——没法互换或共用封装 | `Change Function Declaration`（统一命名 `modelValue`/`visible` 遵循项目规范）、统一 Props 契约接口；提取共同 `useFormDialog` composable |
+| 3.22 纯数据类 | 前端对应“贫血表单/实体 + 到处散落的校验与状态计算”：Type 定义了一个大对象，但业务规则（金额怎么合计、状态能不能流转）散落在各个组件里各写一遍，甚至还有直接改字段跳过规则的写法 | 把操作该数据的核心规则 `Move Function` 收进领域函数模块（`orderRules.ts`：`canCancelOrder(order)`、`calcOrderTotal(order)`），统一收口业务不变量 |
+| 3.23 被拒绝的遗赠 | 前端少见类继承，但在接口/类型组合与 HOC（高阶组件）或动态组件映射里出现：声明组件 Props 实现同一个接口，某组件收到 `onClear` 却写空函数 `() => {}` 假装支持；高阶组件吞掉下层 props 强制重写成默认行为 | `Push Down Method`（把特殊 prop 从公共接口拿掉，放到真正需要的分支组件里）；`Replace Subclass with Delegate`（用组合包裹替代强行扩展继承行为）；用 `Partial` 显式声明可选而非假实现 |
+| 3.24 注释 | `<template>` 里 `<!-- 开始循环 -->`、`<script>` 里成片的 `// 给 loading 赋值 true`、注释掉的几百行旧版本 JSX/模板、写了“因为后端这个接口有 bug 所以不能传 null”但代码看不出 bug 在哪里的谜之注释 | 复杂块 `Extract Function` 用函数名代替注释；删除注释掉的死代码（`Remove Dead Code`）；把真正有价值的外部约束/避坑原因压缩成 1 行 Why 注释保留 |
+
 ## 快速索引
 
 | 编号 | 中文名（原版译名） | 英文名 | 一句话识别信号 | 首要重构手法 |
