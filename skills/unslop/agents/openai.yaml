@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unslop"
+  short_description: "去中英文 AI 腔与套话，改得直接、具体、像工程师写的"
+  default_prompt: "Use $unslop to rewrite this text without AI clichés or filler while preserving its meaning and evidence."

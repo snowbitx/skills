@@ -1,0 +1,4 @@
+interface:
+  display_name: "Why"
+  short_description: "从提交记录考证设计动机，从代码还原运行过程与增量讲解"
+  default_prompt: "Use $why to trace why this design was chosen from commits and PR discussions, or explain how this subsystem works."

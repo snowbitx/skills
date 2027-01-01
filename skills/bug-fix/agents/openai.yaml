@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bug Fix"
+  short_description: "真实界面复现、二分排除假设、追根因并在原界面复验"
+  default_prompt: "Use $bug-fix to reproduce this bug on its real surface, isolate the root cause with runtime evidence, and verify the fix where it originally broke."

@@ -11,6 +11,11 @@
 | [`vitest-testing`](skills/vitest-testing/SKILL.md) | 使用 Vitest 编写、修复和审查单元测试与组件测试 |
 | [`frontend-refactor`](skills/frontend-refactor/SKILL.md) | **前端代码规范、审查与重构**（Vue 3 / React / TS）：融合《重构（第 2 版）》、SOLID 与土豆姐（Lauren Tan）读者负担/减法重构原则，覆盖组件拆分、Composables/Hooks、Props 设计、状态管理、Code Judo 与严格审查 |
 | [`git-commit`](skills/git-commit/SKILL.md) | 编写、改写与审查 Conventional Commits 提交信息，并把混合改动拆成小而有顺序、可独立验证的提交（先减法后塑形、测试先行、去 AI 腔） |
+| [`bug-fix`](skills/bug-fix/SKILL.md) | 实证排障：真实界面复现、二分法淘汰假设、连续失败时攻击共同前提、按状态合法性追根因，回到原界面复验并留回归证据 |
+| [`unslop`](skills/unslop/SKILL.md) | 去中英文 AI 腔与套话：清理空排比、模糊归因、黑话与客套句，改成直接、具体、保留证据强度的技术表达 |
+| [`perf-check`](skills/perf-check/SKILL.md) | 性能数字核验与优化顺序：7 问排查假提速（瓶颈、调优、物理上限、错误计数、交替多轮、端到端占比、计时区间）及 7 级优化信条 |
+| [`why`](skills/why/SKILL.md) | 只读设计溯源与代码讲解：从 commit/PR/issue 记录考证动机并区分事实与推断，结合运行链路和增量图讲解子系统 |
+| [`verify-app`](skills/verify-app/SKILL.md) | 生成、实跑证明并维护项目级验收 skill（`.agents/skills/verify-<app>/`）：Launch/Doctor/Drive/Evidence/Cleanup + 功能地图 |
 
 ## 安装
 
@@ -57,6 +62,11 @@ npx skills remove vue3-best
 - “用 `$frontend-refactor` 审查并拆分这个 800 行的 Vue/React 组件，要求页面行为不变、类型检查通过。”
 - “用 `$frontend-refactor` 看看这组自定义 Hooks / Composables 有没有滥用 watch/useEffect 和违反 SOLID 的地方。”
 - “用 `$git-commit` 把当前工作区的改动拆成几个独立的 commit 并提交，message 按仓库历史风格写。”
+- “用 `$bug-fix` 排查这个偶发白屏，先在真实页面复现并定位根因，不要加没证据的兜底。”
+- “用 `$why` 查一下 `src/request.ts` 里这个 50ms 延迟当初为什么这么写，顺便讲讲这块的请求链路。”
+- “用 `$perf-check` 审一下这份压测报告，看看‘提速 60%’是不是压测端打满了或没 await Promise。”
+- “用 `$verify-app` 给这个仓库生成一套 `.agents/skills/verify-web/` 验收技能，实跑一个功能证明可用。”
+- “用 `$unslop` 把这份技术方案里的套话和 AI 味清掉，保留所有技术约束和数字。”
 
 ## 添加新技能
 
@@ -84,4 +94,4 @@ description: 一句话说明这个技能做什么，以及什么时候应该触�
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE)（部分技能借鉴了 Lauren Tan 的 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 方法论，第三方许可声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Perf Check"
+  short_description: "7 问核验性能测量与提速数字，按成本排序优化手段"
+  default_prompt: "Use $perf-check to validate this benchmark result and report whether the measured speedup is real."

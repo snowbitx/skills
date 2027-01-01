@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify App"
+  short_description: "生成并实跑证明项目验收 skill 与功能地图，定期维护漂移"
+  default_prompt: "Use $verify-app to create a project-local verification skill with a feature map, prove it by running it end to end, or maintain an existing one."
